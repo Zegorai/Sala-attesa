@@ -801,4 +801,127 @@
       remove(chiamateRef);
     });
 
-    // Consul
+    // Consulente: invia solo l'avviso di chiamata senza scalare i contatori + feedback a video
+    function callNextClient(type) {
+      const now = new Date();
+      const ora = now.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+
+      push(chiamateRef, {
+        consulente: consultantName || "Consulente",
+        tipo: type,
+        ora: ora,
+        timestamp: Date.now()
+      }).then(() => {
+        showConsultantConfirmation(type, ora);
+      });
+    }
+
+    btnCallVerde.addEventListener("click", () => callNextClient("verde"));
+    btnCallRosso.addEventListener("click", () => callNextClient("rosso"));
+
+    // Ascolto dati in tempo reale da Firebase
+    onValue(salaRef, (snapshot) => {
+      const data = snapshot.val() || {};
+      const today = getTodayKey();
+
+      // 1. Coda attuale in sala
+      const qVerde = Number(data.coda?.verde) || 0;
+      const qRosso = Number(data.coda?.rosso) || 0;
+      verdeCountEl.textContent = qVerde;
+      rossoCountEl.textContent = qRosso;
+
+      // 2. Contatore accessi giornalieri
+      const daily = data.giornaliero;
+      if (!daily || daily.data !== today) {
+        ensureDailyReset();
+        dailyDateLabel.textContent = formatItalianDate(today);
+        dailyVerdeEl.textContent = "0";
+        dailyRossoEl.textContent = "0";
+        dailyTotEl.textContent = "0";
+      } else {
+        const dVerde = Number(daily.verde) || 0;
+        const dRosso = Number(daily.rosso) || 0;
+        dailyDateLabel.textContent = formatItalianDate(daily.data);
+        dailyVerdeEl.textContent = dVerde;
+        dailyRossoEl.textContent = dRosso;
+        dailyTotEl.textContent = dVerde + dRosso;
+      }
+
+      // 3. Chiamate attive dei consulenti
+      const chiamateObj = data.chiamate || {};
+      const entries = Object.entries(chiamateObj).sort(
+        (a, b) => (a[1].timestamp || 0) - (b[1].timestamp || 0)
+      );
+
+      activeCallsCountEl.textContent = entries.length;
+
+      const currentIds = new Set(entries.map(([id]) => id));
+      if (initialLoadDone && userRole === "accoglienza") {
+        for (const id of currentIds) {
+          if (!lastKnownCallIds.has(id)) {
+            playNotificationSound();
+            break;
+          }
+        }
+      }
+      lastKnownCallIds = currentIds;
+      initialLoadDone = true;
+
+      if (entries.length === 0) {
+        callsListEl.innerHTML = `<div class="empty-msg">Nessuna chiamata attiva al momento.</div>`;
+        return;
+      }
+
+      callsListEl.innerHTML = "";
+      entries.forEach(([id, call]) => {
+        const isVerde = call.tipo === "verde";
+        const item = document.createElement("div");
+        item.className = `call-item ${isVerde ? "green" : "red"}`;
+
+        const colorText = isVerde ? "CLIENTE VERDE" : "CLIENTE ROSSO";
+        const colorHex = isVerde ? "#4ade80" : "#f87171";
+
+        const infoDiv = document.createElement("div");
+        infoDiv.className = "call-info";
+        infoDiv.innerHTML = `
+          <strong>${escapeHtml(call.consulente)} &rarr; <span style="color:${colorHex};">${colorText}</span></strong>
+          <span>Richiesto alle ${escapeHtml(call.ora || "--:--")}</span>
+        `;
+
+        item.appendChild(infoDiv);
+
+        if (userRole === "accoglienza") {
+          const ackBtn = document.createElement("button");
+          ackBtn.className = "btn-ack";
+          ackBtn.textContent = "Cliente inviato";
+          ackBtn.addEventListener("click", () => {
+            remove(ref(db, `salaAttesa/chiamate/${id}`));
+          });
+          item.appendChild(ackBtn);
+        } else if (call.consulente === consultantName) {
+          const cancelBtn = document.createElement("button");
+          cancelBtn.className = "btn-cancel-call";
+          cancelBtn.textContent = "Chiudi";
+          cancelBtn.addEventListener("click", () => {
+            remove(ref(db, `salaAttesa/chiamate/${id}`));
+          });
+          item.appendChild(cancelBtn);
+        }
+
+        callsListEl.appendChild(item);
+      });
+    });
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    ensureDailyReset();
+    applyRoleUI();
+  </script>
+</body>
+</html>
