@@ -6,19 +6,23 @@
   <title>Gestione Sala d'Attesa</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --card-border: #334155;
-      --text: #f8fafc;
-      --muted: #94a3b8;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --card-border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
       --green: #16a34a;
       --green-dark: #15803d;
-      --green-soft: rgba(22, 163, 74, 0.16);
+      --green-soft: #dcfce7;
+      --green-border: #86efac;
       --red: #dc2626;
       --red-dark: #b91c1c;
-      --red-soft: rgba(220, 38, 38, 0.16);
+      --red-soft: #fee2e2;
+      --red-border: #fca5a5;
       --blue: #2563eb;
-      --amber: #f59e0b;
+      --blue-dark: #1d4ed8;
+      --amber: #d97706;
+      --amber-soft: #fef3c7;
     }
 
     * {
@@ -59,6 +63,7 @@
       margin: 0;
       font-size: 1.25rem;
       font-weight: 700;
+      color: var(--text);
     }
 
     .role-badge {
@@ -75,7 +80,8 @@
       border-radius: 999px;
       font-size: 0.82rem;
       font-weight: 600;
-      background: #1e293b;
+      background: var(--card);
+      color: var(--text);
       border: 1px solid var(--card-border);
     }
 
@@ -85,8 +91,8 @@
       border-radius: 50%;
       background: var(--amber);
     }
-    .dot.online { background: #22c55e; }
-    .dot.offline { background: #ef4444; }
+    .dot.online { background: #16a34a; }
+    .dot.offline { background: #dc2626; }
 
     .card {
       background: var(--card);
@@ -94,14 +100,15 @@
       border-radius: 16px;
       padding: 18px;
       margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
     }
 
     .hidden { display: none !important; }
 
     /* Feedback a video per il consulente */
     .sent-banner {
-      background: rgba(16, 185, 129, 0.16);
-      border: 1.5px solid #10b981;
+      background: var(--green-soft);
+      border: 1.5px solid var(--green);
       border-radius: 14px;
       padding: 14px 16px;
       margin-bottom: 16px;
@@ -122,8 +129,8 @@
       width: 34px;
       height: 34px;
       border-radius: 50%;
-      background: #10b981;
-      color: #052e16;
+      background: var(--green);
+      color: #ffffff;
       font-size: 1.15rem;
       font-weight: 900;
       display: flex;
@@ -135,19 +142,20 @@
     .sent-banner strong {
       display: block;
       font-size: 1rem;
-      color: #ecfdf5;
+      color: #14532d;
     }
 
     .sent-banner span {
       display: block;
       font-size: 0.85rem;
-      color: #a7f3d0;
+      color: #166534;
       margin-top: 2px;
     }
 
     .btn-dismiss-banner {
-      background: rgba(255, 255, 255, 0.1);
-      color: #ecfdf5;
+      background: #ffffff;
+      color: #14532d;
+      border: 1px solid var(--green);
       padding: 8px 12px;
       font-size: 0.82rem;
       border-radius: 10px;
@@ -176,7 +184,7 @@
       border-radius: 12px;
       font-weight: 700;
       cursor: pointer;
-      transition: transform 0.06s ease, opacity 0.15s ease;
+      transition: transform 0.06s ease, opacity 0.15s ease, background-color 0.15s ease;
     }
     button:active { transform: scale(0.98); }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
@@ -184,14 +192,15 @@
     .btn-role {
       padding: 20px 16px;
       font-size: 1.1rem;
-      color: #fff;
-      background: #334155;
-      border: 2px solid #475569;
+      color: var(--text);
+      background: #e2e8f0;
+      border: 2px solid #cbd5e1;
       text-align: center;
     }
     .btn-role.primary {
       background: var(--blue);
-      border-color: #3b82f6;
+      border-color: var(--blue-dark);
+      color: #ffffff;
     }
 
     .consultant-box {
@@ -211,22 +220,23 @@
       width: 100%;
       padding: 14px;
       border-radius: 12px;
-      border: 1px solid #475569;
-      background: #0f172a;
-      color: #fff;
+      border: 1px solid #94a3b8;
+      background: #ffffff;
+      color: var(--text);
       font-size: 1rem;
     }
     input[type="text"]:focus {
-      outline: 2px solid #3b82f6;
+      outline: 2px solid var(--blue);
       border-color: transparent;
     }
 
     .btn-confirm-name {
       padding: 14px;
       background: var(--green);
-      color: #fff;
+      color: #ffffff;
       font-size: 1rem;
     }
+    .btn-confirm-name:hover { background: var(--green-dark); }
 
     /* Contatori Coda Attuale */
     .counters-grid {
@@ -244,12 +254,12 @@
 
     .counter-box.green {
       background: var(--green-soft);
-      border-color: rgba(34, 197, 94, 0.4);
+      border-color: var(--green-border);
     }
 
     .counter-box.red {
       background: var(--red-soft);
-      border-color: rgba(239, 68, 68, 0.4);
+      border-color: var(--red-border);
     }
 
     .counter-label {
@@ -258,14 +268,15 @@
       letter-spacing: 0.05em;
       text-transform: uppercase;
     }
-    .counter-box.green .counter-label { color: #4ade80; }
-    .counter-box.red .counter-label { color: #f87171; }
+    .counter-box.green .counter-label { color: var(--green-dark); }
+    .counter-box.red .counter-label { color: var(--red-dark); }
 
     .counter-value {
       font-size: 3.4rem;
       font-weight: 800;
       line-height: 1.1;
       margin: 10px 0;
+      color: var(--text);
     }
 
     .btn-row {
@@ -278,28 +289,33 @@
     .btn-step {
       padding: 14px 8px;
       font-size: 1.25rem;
-      color: #fff;
+      color: #ffffff;
     }
     .btn-plus-green { background: var(--green); }
+    .btn-plus-green:hover { background: var(--green-dark); }
     .btn-plus-red { background: var(--red); }
-    .btn-minus { background: #334155; font-size: 1.1rem; }
+    .btn-plus-red:hover { background: var(--red-dark); }
+    .btn-minus { background: #64748b; font-size: 1.1rem; }
+    .btn-minus:hover { background: #475569; }
 
     /* Pulsanti chiamata Consulente */
     .btn-call {
       width: 100%;
       padding: 18px 12px;
       font-size: 1.05rem;
-      color: #fff;
+      color: #ffffff;
       margin-top: 8px;
     }
     .btn-call.green { background: var(--green); }
+    .btn-call.green:hover { background: var(--green-dark); }
     .btn-call.red { background: var(--red); }
+    .btn-call.red:hover { background: var(--red-dark); }
 
     /* Avvisi chiamate attive */
     .calls-section-title {
       font-size: 0.95rem;
       font-weight: 700;
-      color: #fbbf24;
+      color: var(--amber);
       margin: 0 0 10px 0;
       display: flex;
       align-items: center;
@@ -307,7 +323,8 @@
     }
 
     .call-item {
-      background: #0f172a;
+      background: #f8fafc;
+      border: 1px solid var(--card-border);
       border-left: 6px solid var(--amber);
       border-radius: 12px;
       padding: 14px;
@@ -319,8 +336,8 @@
       flex-wrap: wrap;
       animation: pulseIn 0.25s ease;
     }
-    .call-item.green { border-left-color: #22c55e; }
-    .call-item.red { border-left-color: #ef4444; }
+    .call-item.green { border-left-color: var(--green); }
+    .call-item.red { border-left-color: var(--red); }
 
     @keyframes pulseIn {
       from { transform: scale(0.97); opacity: 0.6; }
@@ -330,6 +347,7 @@
     .call-info strong {
       display: block;
       font-size: 1.05rem;
+      color: var(--text);
       margin-bottom: 3px;
     }
     .call-info span {
@@ -338,18 +356,20 @@
     }
 
     .btn-ack {
-      background: #22c55e;
-      color: #052e16;
+      background: var(--green);
+      color: #ffffff;
       padding: 12px 16px;
       font-size: 0.95rem;
     }
+    .btn-ack:hover { background: var(--green-dark); }
 
     .btn-cancel-call {
-      background: #334155;
-      color: #e2e8f0;
+      background: #e2e8f0;
+      color: var(--text);
       padding: 10px 14px;
       font-size: 0.85rem;
     }
+    .btn-cancel-call:hover { background: #cbd5e1; }
 
     /* Statistiche giornaliere */
     .stats-header {
@@ -369,7 +389,7 @@
     }
 
     .stat-pill {
-      background: #0f172a;
+      background: #f8fafc;
       border: 1px solid var(--card-border);
       border-radius: 12px;
       padding: 12px 8px;
@@ -380,9 +400,9 @@
       font-weight: 800;
       margin-top: 4px;
     }
-    .stat-pill.tot .num { color: #38bdf8; }
-    .stat-pill.grn .num { color: #4ade80; }
-    .stat-pill.red .num { color: #f87171; }
+    .stat-pill.tot .num { color: var(--blue); }
+    .stat-pill.grn .num { color: var(--green-dark); }
+    .stat-pill.red .num { color: var(--red-dark); }
 
     .footer-actions {
       display: flex;
@@ -403,6 +423,7 @@
       font-size: 0.85rem;
       font-weight: 500;
     }
+    .btn-link:hover { color: var(--text); }
 
     .empty-msg {
       color: var(--muted);
@@ -547,7 +568,7 @@
 
       <div class="footer-actions">
         <button class="btn-link" id="btnSwitchRole">Cambia ruolo / nome ufficio</button>
-        <button class="btn-link accoglienza-only" id="btnResetQueue" style="color:#f87171;">
+        <button class="btn-link accoglienza-only" id="btnResetQueue" style="color:#dc2626;">
           Azzera solo coda in sala
         </button>
       </div>
@@ -879,7 +900,7 @@
         item.className = `call-item ${isVerde ? "green" : "red"}`;
 
         const colorText = isVerde ? "CLIENTE VERDE" : "CLIENTE ROSSO";
-        const colorHex = isVerde ? "#4ade80" : "#f87171";
+        const colorHex = isVerde ? "#15803d" : "#b91c1c";
 
         const infoDiv = document.createElement("div");
         infoDiv.className = "call-info";
