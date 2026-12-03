@@ -311,6 +311,16 @@
     .btn-call.red { background: var(--red); }
     .btn-call.red:hover { background: var(--red-dark); }
 
+    .btn-call-next {
+      width: 100%;
+      padding: 18px 14px;
+      font-size: 1.1rem;
+      color: #ffffff;
+      background: var(--blue);
+      margin-top: 12px;
+    }
+    .btn-call-next:hover { background: var(--blue-dark); }
+
     /* Avvisi chiamate attive */
     .calls-section-title {
       font-size: 0.95rem;
@@ -338,6 +348,7 @@
     }
     .call-item.green { border-left-color: var(--green); }
     .call-item.red { border-left-color: var(--red); }
+    .call-item.prossimo { border-left-color: var(--blue); }
 
     @keyframes pulseIn {
       from { transform: scale(0.97); opacity: 0.6; }
@@ -542,6 +553,11 @@
             </button>
           </div>
         </div>
+
+        <!-- Pulsante generico Chiama PROSSIMO per Consulente -->
+        <button class="btn-call-next consulente-only hidden" id="btnCallProssimo">
+          Chiama PROSSIMO (generico)
+        </button>
       </section>
 
       <!-- CONTATORE ACCESSI GIORNALIERI (RESET AUTOMATICO A MEZZANOTTE) -->
@@ -626,6 +642,7 @@
     const rossoCountEl = document.getElementById("rossoCount");
     const btnCallVerde = document.getElementById("btnCallVerde");
     const btnCallRosso = document.getElementById("btnCallRosso");
+    const btnCallProssimo = document.getElementById("btnCallProssimo");
 
     const dailyDateLabel = document.getElementById("dailyDateLabel");
     const dailyTotEl = document.getElementById("dailyTot");
@@ -649,9 +666,15 @@
       return `${d}/${m}/${y}`;
     }
 
+    function getCallTypeLabel(type) {
+      if (type === "verde") return "CLIENTE VERDE";
+      if (type === "rosso") return "CLIENTE ROSSO";
+      return "PROSSIMO CLIENTE";
+    }
+
     function showConsultantConfirmation(type, ora) {
       if (userRole !== "consulente") return;
-      const tipoLabel = type === "verde" ? "CLIENTE VERDE" : "CLIENTE ROSSO";
+      const tipoLabel = getCallTypeLabel(type);
       sentBannerTitle.textContent = `Chiamata ${tipoLabel} inviata con successo`;
       sentBannerSub.textContent = `Registrata come ${consultantName || "Consulente"} alle ${ora} · In attesa di invio dall'Accoglienza`;
       consultantSentBanner.classList.remove("hidden");
@@ -822,7 +845,7 @@
       remove(chiamateRef);
     });
 
-    // Consulente: invia solo l'avviso di chiamata senza scalare i contatori + feedback a video
+    // Consulente: invia avviso di chiamata (verde, rosso o prossimo generico) senza scalare i contatori
     function callNextClient(type) {
       const now = new Date();
       const ora = now.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
@@ -839,6 +862,7 @@
 
     btnCallVerde.addEventListener("click", () => callNextClient("verde"));
     btnCallRosso.addEventListener("click", () => callNextClient("rosso"));
+    btnCallProssimo.addEventListener("click", () => callNextClient("prossimo"));
 
     // Ascolto dati in tempo reale da Firebase
     onValue(salaRef, (snapshot) => {
@@ -895,12 +919,14 @@
 
       callsListEl.innerHTML = "";
       entries.forEach(([id, call]) => {
-        const isVerde = call.tipo === "verde";
+        const type = call.tipo || "prossimo";
         const item = document.createElement("div");
-        item.className = `call-item ${isVerde ? "green" : "red"}`;
+        item.className = `call-item ${type}`;
 
-        const colorText = isVerde ? "CLIENTE VERDE" : "CLIENTE ROSSO";
-        const colorHex = isVerde ? "#15803d" : "#b91c1c";
+        const colorText = getCallTypeLabel(type);
+        let colorHex = "#1d4ed8";
+        if (type === "verde") colorHex = "#15803d";
+        else if (type === "rosso") colorHex = "#b91c1c";
 
         const infoDiv = document.createElement("div");
         infoDiv.className = "call-info";
