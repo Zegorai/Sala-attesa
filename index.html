@@ -254,6 +254,9 @@
       padding: 16px;
       text-align: center;
       border: 2px solid transparent;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
     }
 
     .counter-box.green,
@@ -314,28 +317,10 @@
     }
     .btn-call.green { background: var(--green); }
     .btn-call.green:hover { background: var(--green-dark); }
+    .btn-call.appointment { background: var(--green-dark); }
+    .btn-call.appointment:hover { background: #14532d; }
     .btn-call.red { background: var(--red); }
     .btn-call.red:hover { background: var(--red-dark); }
-
-    .consultant-extra-actions {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-top: 12px;
-    }
-
-    @media (max-width: 520px) {
-      .consultant-extra-actions { grid-template-columns: 1fr; }
-    }
-
-    .btn-call-appointment-wide {
-      width: 100%;
-      padding: 17px 14px;
-      font-size: 1.05rem;
-      color: #ffffff;
-      background: var(--green-dark);
-    }
-    .btn-call-appointment-wide:hover { background: #14532d; }
 
     .btn-call-next {
       width: 100%;
@@ -343,6 +328,7 @@
       font-size: 1.05rem;
       color: #ffffff;
       background: var(--blue);
+      margin-top: 12px;
     }
     .btn-call-next:hover { background: var(--blue-dark); }
 
@@ -545,9 +531,9 @@
         </div>
 
         <div class="counters-grid">
-          <!-- VERDE -->
+          <!-- TURNO VERDE (NO APPUNTAMENTO) -->
           <div class="counter-box green">
-            <div class="counter-label">Turno Verde</div>
+            <div class="counter-label">Turno verde (no appuntamento)</div>
             <div class="counter-value" id="verdeCount">0</div>
 
             <!-- Controlli Accoglienza -->
@@ -562,9 +548,9 @@
             </button>
           </div>
 
-          <!-- APPUNTAMENTI (VERDE) -->
+          <!-- APPUNTAMENTO (VERDE) -->
           <div class="counter-box appointment">
-            <div class="counter-label">Appuntamenti</div>
+            <div class="counter-label">Appuntamento (Verde)</div>
             <div class="counter-value" id="appuntamentiCount">0</div>
 
             <!-- Controlli Accoglienza -->
@@ -572,9 +558,14 @@
               <button class="btn-step btn-minus" id="btnAppuntamentiMinus" title="Rimuovi 1 appuntamento dalla coda">-1</button>
               <button class="btn-step btn-plus-green" id="btnAppuntamentiPlus" title="Registra nuovo appuntamento (conta come Verde giornaliero)">+1</button>
             </div>
+
+            <!-- Controlli Consulente -->
+            <button class="btn-call appointment consulente-only hidden" id="btnCallAppuntamento">
+              Chiama APPUNTAMENTO
+            </button>
           </div>
 
-          <!-- ROSSO -->
+          <!-- TURNO ROSSO -->
           <div class="counter-box red">
             <div class="counter-label">Turno Rosso</div>
             <div class="counter-value" id="rossoCount">0</div>
@@ -592,15 +583,10 @@
           </div>
         </div>
 
-        <!-- Azioni Consulente: Chiama APPUNTAMENTO + Chiama PROSSIMO -->
-        <div class="consultant-extra-actions consulente-only hidden">
-          <button class="btn-call-appointment-wide" id="btnCallAppuntamento">
-            Chiama APPUNTAMENTO
-          </button>
-          <button class="btn-call-next" id="btnCallProssimo">
-            Chiama PROSSIMO (generico)
-          </button>
-        </div>
+        <!-- Azione generica Consulente: Chiama PROSSIMO -->
+        <button class="btn-call-next consulente-only hidden" id="btnCallProssimo">
+          Chiama PROSSIMO (generico)
+        </button>
       </section>
 
       <!-- CONTATORE ACCESSI GIORNALIERI (RESET AUTOMATICO A MEZZANOTTE) -->
@@ -714,7 +700,7 @@
 
     function getCallTypeLabel(type) {
       if (type === "verde") return "CLIENTE VERDE";
-      if (type === "appuntamento") return "APPUNTAMENTO";
+      if (type === "appuntamento") return "APPUNTAMENTO (VERDE)";
       if (type === "rosso") return "CLIENTE ROSSO";
       return "PROSSIMO CLIENTE";
     }
