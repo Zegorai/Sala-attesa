@@ -241,8 +241,12 @@
     /* Contatori Coda Attuale */
     .counters-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 14px;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 640px) {
+      .counters-grid { grid-template-columns: 1fr; }
     }
 
     .counter-box {
@@ -252,7 +256,8 @@
       border: 2px solid transparent;
     }
 
-    .counter-box.green {
+    .counter-box.green,
+    .counter-box.appointment {
       background: var(--green-soft);
       border-color: var(--green-border);
     }
@@ -263,19 +268,20 @@
     }
 
     .counter-label {
-      font-size: 0.95rem;
+      font-size: 0.9rem;
       font-weight: 800;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.04em;
       text-transform: uppercase;
     }
-    .counter-box.green .counter-label { color: var(--green-dark); }
+    .counter-box.green .counter-label,
+    .counter-box.appointment .counter-label { color: var(--green-dark); }
     .counter-box.red .counter-label { color: var(--red-dark); }
 
     .counter-value {
-      font-size: 3.4rem;
+      font-size: 3.1rem;
       font-weight: 800;
       line-height: 1.1;
-      margin: 10px 0;
+      margin: 12px 0;
       color: var(--text);
     }
 
@@ -301,8 +307,8 @@
     /* Pulsanti chiamata Consulente */
     .btn-call {
       width: 100%;
-      padding: 18px 12px;
-      font-size: 1.05rem;
+      padding: 16px 12px;
+      font-size: 1rem;
       color: #ffffff;
       margin-top: 8px;
     }
@@ -311,13 +317,32 @@
     .btn-call.red { background: var(--red); }
     .btn-call.red:hover { background: var(--red-dark); }
 
+    .consultant-extra-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    @media (max-width: 520px) {
+      .consultant-extra-actions { grid-template-columns: 1fr; }
+    }
+
+    .btn-call-appointment-wide {
+      width: 100%;
+      padding: 17px 14px;
+      font-size: 1.05rem;
+      color: #ffffff;
+      background: var(--green-dark);
+    }
+    .btn-call-appointment-wide:hover { background: #14532d; }
+
     .btn-call-next {
       width: 100%;
-      padding: 18px 14px;
-      font-size: 1.1rem;
+      padding: 17px 14px;
+      font-size: 1.05rem;
       color: #ffffff;
       background: var(--blue);
-      margin-top: 12px;
     }
     .btn-call-next:hover { background: var(--blue-dark); }
 
@@ -346,7 +371,8 @@
       flex-wrap: wrap;
       animation: pulseIn 0.25s ease;
     }
-    .call-item.green { border-left-color: var(--green); }
+    .call-item.green,
+    .call-item.appuntamento { border-left-color: var(--green); }
     .call-item.red { border-left-color: var(--red); }
     .call-item.prossimo { border-left-color: var(--blue); }
 
@@ -515,7 +541,7 @@
       <!-- CODA ATTUALE IN SALA -->
       <section class="card">
         <div style="font-size:0.9rem; color:var(--muted); margin-bottom:12px; font-weight:600;">
-          CLIENTI ATTUALMENTE IN ATTESA IN SALA
+          CLIENTI SALA ATTUALMENTE IN ATTESA
         </div>
 
         <div class="counters-grid">
@@ -536,6 +562,18 @@
             </button>
           </div>
 
+          <!-- APPUNTAMENTI (VERDE) -->
+          <div class="counter-box appointment">
+            <div class="counter-label">Appuntamenti</div>
+            <div class="counter-value" id="appuntamentiCount">0</div>
+
+            <!-- Controlli Accoglienza -->
+            <div class="btn-row accoglienza-only">
+              <button class="btn-step btn-minus" id="btnAppuntamentiMinus" title="Rimuovi 1 appuntamento dalla coda">-1</button>
+              <button class="btn-step btn-plus-green" id="btnAppuntamentiPlus" title="Registra nuovo appuntamento (conta come Verde giornaliero)">+1</button>
+            </div>
+          </div>
+
           <!-- ROSSO -->
           <div class="counter-box red">
             <div class="counter-label">Turno Rosso</div>
@@ -554,10 +592,15 @@
           </div>
         </div>
 
-        <!-- Pulsante generico Chiama PROSSIMO per Consulente -->
-        <button class="btn-call-next consulente-only hidden" id="btnCallProssimo">
-          Chiama PROSSIMO (generico)
-        </button>
+        <!-- Azioni Consulente: Chiama APPUNTAMENTO + Chiama PROSSIMO -->
+        <div class="consultant-extra-actions consulente-only hidden">
+          <button class="btn-call-appointment-wide" id="btnCallAppuntamento">
+            Chiama APPUNTAMENTO
+          </button>
+          <button class="btn-call-next" id="btnCallProssimo">
+            Chiama PROSSIMO (generico)
+          </button>
+        </div>
       </section>
 
       <!-- CONTATORE ACCESSI GIORNALIERI (RESET AUTOMATICO A MEZZANOTTE) -->
@@ -612,6 +655,7 @@
 
     const salaRef = ref(db, "salaAttesa");
     const codaVerdeRef = ref(db, "salaAttesa/coda/verde");
+    const codaAppuntamentiRef = ref(db, "salaAttesa/coda/appuntamenti");
     const codaRossoRef = ref(db, "salaAttesa/coda/rosso");
     const giornalieroRef = ref(db, "salaAttesa/giornaliero");
     const chiamateRef = ref(db, "salaAttesa/chiamate");
@@ -639,8 +683,10 @@
     const btnDismissBanner = document.getElementById("btnDismissBanner");
 
     const verdeCountEl = document.getElementById("verdeCount");
+    const appuntamentiCountEl = document.getElementById("appuntamentiCount");
     const rossoCountEl = document.getElementById("rossoCount");
     const btnCallVerde = document.getElementById("btnCallVerde");
+    const btnCallAppuntamento = document.getElementById("btnCallAppuntamento");
     const btnCallRosso = document.getElementById("btnCallRosso");
     const btnCallProssimo = document.getElementById("btnCallProssimo");
 
@@ -668,6 +714,7 @@
 
     function getCallTypeLabel(type) {
       if (type === "verde") return "CLIENTE VERDE";
+      if (type === "appuntamento") return "APPUNTAMENTO";
       if (type === "rosso") return "CLIENTE ROSSO";
       return "PROSSIMO CLIENTE";
     }
@@ -805,19 +852,22 @@
       applyRoleUI();
     });
 
-    // Accoglienza: +1 ingresso (aumenta coda + accesso giornaliero)
+    // Accoglienza: +1 ingresso (aumenta coda + accesso giornaliero; appuntamento conta su Turno Verde giornaliero)
     function registerClientEntry(type) {
       const today = getTodayKey();
-      const queueTarget = type === "verde" ? codaVerdeRef : codaRossoRef;
+      let queueTarget = codaVerdeRef;
+      if (type === "appuntamento") queueTarget = codaAppuntamentiRef;
+      else if (type === "rosso") queueTarget = codaRossoRef;
 
       runTransaction(queueTarget, (val) => (Number(val) || 0) + 1);
 
+      const dailyBucket = (type === "verde" || type === "appuntamento") ? "verde" : "rosso";
       runTransaction(giornalieroRef, (current) => {
         const base = !current || current.data !== today
           ? { data: today, verde: 0, rosso: 0 }
           : { data: today, verde: Number(current.verde) || 0, rosso: Number(current.rosso) || 0 };
 
-        if (type === "verde") base.verde += 1;
+        if (dailyBucket === "verde") base.verde += 1;
         else base.rosso += 1;
         return base;
       });
@@ -825,7 +875,10 @@
 
     // Accoglienza: -1 diminuzione controllata dall'accoglienza
     function decrementQueueOnly(type) {
-      const queueTarget = type === "verde" ? codaVerdeRef : codaRossoRef;
+      let queueTarget = codaVerdeRef;
+      if (type === "appuntamento") queueTarget = codaAppuntamentiRef;
+      else if (type === "rosso") queueTarget = codaRossoRef;
+
       runTransaction(queueTarget, (val) => {
         const n = Number(val) || 0;
         return n > 0 ? n - 1 : 0;
@@ -833,19 +886,23 @@
     }
 
     document.getElementById("btnVerdePlus").addEventListener("click", () => registerClientEntry("verde"));
+    document.getElementById("btnAppuntamentiPlus").addEventListener("click", () => registerClientEntry("appuntamento"));
     document.getElementById("btnRossoPlus").addEventListener("click", () => registerClientEntry("rosso"));
+
     document.getElementById("btnVerdeMinus").addEventListener("click", () => decrementQueueOnly("verde"));
+    document.getElementById("btnAppuntamentiMinus").addEventListener("click", () => decrementQueueOnly("appuntamento"));
     document.getElementById("btnRossoMinus").addEventListener("click", () => decrementQueueOnly("rosso"));
 
     // Accoglienza: azzera solo coda attuale in sala
     document.getElementById("btnResetQueue").addEventListener("click", () => {
       if (!confirm("Vuoi azzerare i clienti attualmente in attesa in sala? (Il totale giornaliero resterà salvato)")) return;
       set(codaVerdeRef, 0);
+      set(codaAppuntamentiRef, 0);
       set(codaRossoRef, 0);
       remove(chiamateRef);
     });
 
-    // Consulente: invia avviso di chiamata (verde, rosso o prossimo generico) senza scalare i contatori
+    // Consulente: invia avviso di chiamata (verde, appuntamento, rosso o prossimo generico) senza scalare i contatori
     function callNextClient(type) {
       const now = new Date();
       const ora = now.toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
@@ -861,6 +918,7 @@
     }
 
     btnCallVerde.addEventListener("click", () => callNextClient("verde"));
+    btnCallAppuntamento.addEventListener("click", () => callNextClient("appuntamento"));
     btnCallRosso.addEventListener("click", () => callNextClient("rosso"));
     btnCallProssimo.addEventListener("click", () => callNextClient("prossimo"));
 
@@ -871,8 +929,11 @@
 
       // 1. Coda attuale in sala
       const qVerde = Number(data.coda?.verde) || 0;
+      const qAppuntamenti = Number(data.coda?.appuntamenti) || 0;
       const qRosso = Number(data.coda?.rosso) || 0;
+
       verdeCountEl.textContent = qVerde;
+      appuntamentiCountEl.textContent = qAppuntamenti;
       rossoCountEl.textContent = qRosso;
 
       // 2. Contatore accessi giornalieri
@@ -925,7 +986,7 @@
 
         const colorText = getCallTypeLabel(type);
         let colorHex = "#1d4ed8";
-        if (type === "verde") colorHex = "#15803d";
+        if (type === "verde" || type === "appuntamento") colorHex = "#15803d";
         else if (type === "rosso") colorHex = "#b91c1c";
 
         const infoDiv = document.createElement("div");
